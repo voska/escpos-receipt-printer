@@ -286,7 +286,7 @@
                 const response = await fetch('/printer-status');
                 const data = await response.json();
                 const statusEl = document.getElementById('printerStatus');
-                
+
                 if (data.connected) {
                     statusEl.textContent = '🟢 Printer Connected';
                     statusEl.className = 'status connected';
@@ -308,7 +308,7 @@
             message.className = `message ${type}`;
             message.textContent = text;
             document.body.appendChild(message);
-            
+
             setTimeout(() => {
                 message.remove();
             }, 3000);
@@ -317,11 +317,11 @@
         // Todo form submission
         document.getElementById('todoForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const title = document.getElementById('todoTitle').value;
             const assignee = document.getElementById('todoAssignee').value;
             const description = document.getElementById('todoDescription').value;
-            
+
             try {
                 const response = await fetch('/api/print-todo', {
                     method: 'POST',
@@ -330,9 +330,9 @@
                     },
                     body: JSON.stringify({ title, assignee, description }),
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (response.ok) {
                     showMessage('✅ Todo ticket printed successfully!', 'success');
                     document.getElementById('todoForm').reset();
@@ -350,32 +350,20 @@
         // Shopping list form submission
         document.getElementById('shoppingForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const title = document.getElementById('shoppingTitle').value || 'Shopping List';
-            const itemRows = itemsContainer.querySelectorAll('.item-row');
             const items = [];
-            
-            itemRows.forEach(row => {
-                const nameInput = row.querySelector('.item-name');
-                const quantityInput = row.querySelector('.quantity');
-                
-                if (nameInput.value.trim()) {
-                    if (quantityInput.value.trim()) {
-                        items.push({
-                            name: nameInput.value.trim(),
-                            quantity: quantityInput.value.trim()
-                        });
-                    } else {
-                        items.push(nameInput.value.trim());
-                    }
-                }
-            });
-            
+            for (const row of itemsContainer.children) {
+                const name = row.querySelector('.item-name').value.trim();
+                const quantity = row.querySelector('.quantity').value.trim();
+                if (name) items.push(quantity ? { name, quantity } : name);
+            }
+
             if (items.length === 0) {
                 showMessage('❌ Please add at least one item', 'error');
                 return;
             }
-            
+
             try {
                 const response = await fetch('/api/print-shopping-list', {
                     method: 'POST',
@@ -384,11 +372,11 @@
                     },
                     body: JSON.stringify({ title, items }),
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (response.ok) {
-                    showMessage(`✅ Shopping list printed (${items.length} items)!`, 'success');
+                    showMessage(`✅ Shopping list printed (${items.length} ${items.length === 1 ? 'item' : 'items'})!`, 'success');
                     document.getElementById('shoppingForm').reset();
                     itemsContainer.replaceChildren(emptyRow.cloneNode(true));
                 } else {
@@ -415,7 +403,7 @@
 
         // Check printer status on load
         checkPrinterStatus();
-        
+
         // Refresh status every 30 seconds
         setInterval(checkPrinterStatus, 30000);
     </script>

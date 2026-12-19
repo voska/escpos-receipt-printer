@@ -218,30 +218,18 @@ class TodoPrinter {
       this.printer.newLine();
 
       // Items section with checkboxes
-      if (items && items.length > 0) {
-        this.printer.setTextSize(1, 1);
-        items.forEach((item) => {
-          const itemText = itemName(item).trim();
-          const quantity = String(item.quantity ?? "").trim();
-          
-          // Checkbox and item
-          this.printer.bold(false);
-          this.printer.print("[ ] ");
-          
-          // Wrap long item names
-          const wrappedItem = this.wrapText(quantity ? `${itemText} (${quantity})` : itemText, 28);
-          const lines = wrappedItem.split("\n");
-          
-          // First line
-          this.printer.println(lines[0]);
-          
-          // Additional lines with indentation
-          for (let i = 1; i < lines.length; i++) {
-            this.printer.println(`    ${lines[i]}`);
-          }
-        });
-        this.printer.newLine();
+      this.printer.setTextSize(1, 1);
+      for (const item of items) {
+        const name = itemName(item).trim();
+        const quantity = String(item.quantity ?? "").trim();
+        const label = quantity ? `${name} (${quantity})` : name;
+        const [first, ...rest] = this.wrapText(label, 28).split("\n");
+        this.printer.println(`[ ] ${first}`);
+        for (const line of rest) {
+          this.printer.println(`    ${line}`);
+        }
       }
+      this.printer.newLine();
 
       // Item count
       this.printer.alignCenter();
@@ -427,7 +415,10 @@ app.post("/api/print-shopping-list", async (req, res) => {
       if (typeof name !== "string" || !name.trim()) {
         return res.status(400).json({ error: "Each item needs a name" });
       }
-      if (item.quantity != null && !["string", "number"].includes(typeof item.quantity)) {
+      if (
+        item.quantity != null &&
+        !["string", "number"].includes(typeof item.quantity)
+      ) {
         return res.status(400).json({ error: "Quantity must be a string or number" });
       }
     }
