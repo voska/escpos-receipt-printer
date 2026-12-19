@@ -123,25 +123,15 @@ class TodoPrinter {
       // Timestamp
       this.printer.alignCenter();
       this.printer.setTextSize(1, 1);
-      const now = new Date();
-
-      // Round to nearest hour (9:31 -> 10a, 9:29 -> 9a)
-      const roundedHour =
-        now.getMinutes() >= 30 ? now.getHours() + 1 : now.getHours();
-      const hour12 =
-        roundedHour === 0
-          ? 12
-          : roundedHour > 12
-          ? roundedHour - 12
-          : roundedHour;
-      const ampm = roundedHour >= 12 && roundedHour < 24 ? "p" : "a";
-
-      const timestamp = `${hour12}${ampm} ${now.toLocaleDateString("en-US", {
-        weekday: "short",
-      })} - ${now.toLocaleDateString("en-US", {
+      const rounded = new Date();
+      rounded.setMinutes(rounded.getMinutes() >= 30 ? 60 : 0, 0, 0);
+      const hour = rounded.getHours();
+      const weekday = rounded.toLocaleDateString("en-US", { weekday: "short" });
+      const date = rounded.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
-      })}`;
+      });
+      const timestamp = `${hour % 12 || 12}${hour >= 12 ? "p" : "a"} ${weekday} - ${date}`;
       this.printer.println(timestamp);
       this.printer.setTextNormal();
       this.printer.alignLeft();
