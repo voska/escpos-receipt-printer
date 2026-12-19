@@ -133,11 +133,10 @@
         }
 
         .item-row input.quantity {
-            flex: 0 0 100px;
+            flex: 0 0 min(28%, 100px);
         }
 
         .btn-remove {
-            background: #f44336;
             color: white;
             border: none;
             border-radius: 6px;
@@ -148,11 +147,10 @@
         }
 
         .btn-remove:hover {
-            background: #d32f2f;
+            background: #b71c1c;
         }
 
         .btn-add {
-            background: #4CAF50;
             color: white;
             border: none;
             border-radius: 6px;
@@ -164,7 +162,7 @@
         }
 
         .btn-add:hover {
-            background: #45a049;
+            background: #1b5e20;
         }
 
         button[type="submit"] {
@@ -202,12 +200,14 @@
             z-index: 1000;
         }
 
+        .btn-add,
         .message.success {
-            background: #4CAF50;
+            background: #2e7d32;
         }
 
+        .btn-remove,
         .message.error {
-            background: #f44336;
+            background: #d32f2f;
         }
 
         @keyframes slideIn {
