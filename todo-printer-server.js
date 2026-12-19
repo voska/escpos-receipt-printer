@@ -85,7 +85,7 @@ class TodoPrinter {
     }
   }
 
-  async printTodoTicket(title, assignee = null, description = null) {
+  async printReceipt(heading, title, printBody) {
     if (!this.printer) {
       throw new Error("Printer not initialized");
     }
@@ -99,12 +99,11 @@ class TodoPrinter {
       this.printer.setTextSize(2, 2);
       this.printer.bold(true);
       this.printer.invert(true);
-      this.printer.println(" TODO ");
+      this.printer.println(` ${heading} `);
       this.printer.invert(false);
       this.printer.bold(false);
       this.printer.setTextNormal();
 
-      // Task title section
       this.printer.alignLeft();
       this.printer.drawLine();
 
@@ -119,31 +118,7 @@ class TodoPrinter {
       this.printer.setTextNormal();
       this.printer.newLine();
 
-      // Assignee section with highlight
-      if (assignee && assignee.trim()) {
-        this.printer.setTextSize(1, 1);
-        this.printer.bold(true);
-        this.printer.print("OWNER: ");
-        this.printer.bold(false);
-        this.printer.underline(true);
-        this.printer.println(assignee.trim());
-        this.printer.underline(false);
-        this.printer.newLine();
-      }
-
-      // Description section with indentation
-      if (description && description.trim()) {
-        this.printer.bold(true);
-        this.printer.println("NOTES:");
-        this.printer.bold(false);
-
-        // Indent and wrap description
-        const wrappedDesc = this.wrapText(description.trim(), 22); // 24 chars minus "> " prefix
-        wrappedDesc.split("\n").forEach((line) => {
-          this.printer.println(`> ${line}`);
-        });
-        this.printer.newLine();
-      }
+      printBody();
 
       // Timestamp
       this.printer.alignCenter();
@@ -176,47 +151,44 @@ class TodoPrinter {
 
       // Execute print job
       await this.printer.execute();
-
-      console.log("✅ Ticket printed successfully");
     } catch (error) {
       throw new Error(`Print error: ${error.message}`);
     }
   }
 
+  async printTodoTicket(title, assignee = null, description = null) {
+    await this.printReceipt("TODO", title, () => {
+      // Assignee section with highlight
+      if (assignee && assignee.trim()) {
+        this.printer.setTextSize(1, 1);
+        this.printer.bold(true);
+        this.printer.print("OWNER: ");
+        this.printer.bold(false);
+        this.printer.underline(true);
+        this.printer.println(assignee.trim());
+        this.printer.underline(false);
+        this.printer.newLine();
+      }
+
+      // Description section with indentation
+      if (description && description.trim()) {
+        this.printer.bold(true);
+        this.printer.println("NOTES:");
+        this.printer.bold(false);
+
+        // Indent and wrap description
+        const wrappedDesc = this.wrapText(description.trim(), 22); // 24 chars minus "> " prefix
+        wrappedDesc.split("\n").forEach((line) => {
+          this.printer.println(`> ${line}`);
+        });
+        this.printer.newLine();
+      }
+    });
+    console.log("✅ Ticket printed successfully");
+  }
+
   async printShoppingList(title = "Shopping List", items = []) {
-    if (!this.printer) {
-      throw new Error("Printer not initialized");
-    }
-
-    try {
-      // Clear buffer
-      this.printer.clear();
-
-      // Top header with emphasis
-      this.printer.alignCenter();
-      this.printer.setTextSize(2, 2);
-      this.printer.bold(true);
-      this.printer.invert(true);
-      this.printer.println(" SHOPPING ");
-      this.printer.invert(false);
-      this.printer.bold(false);
-      this.printer.setTextNormal();
-
-      // List title section
-      this.printer.alignLeft();
-      this.printer.drawLine();
-
-      // Title with large text
-      this.printer.setTextSize(1, 2);
-      this.printer.bold(true);
-      const wrappedTitle = this.wrapText(title, 24);
-      wrappedTitle.split("\n").forEach((line) => {
-        this.printer.println(line);
-      });
-      this.printer.bold(false);
-      this.printer.setTextNormal();
-      this.printer.newLine();
-
+    await this.printReceipt("SHOPPING", title, () => {
       // Items section with checkboxes
       this.printer.setTextSize(1, 1);
       for (const item of items) {
@@ -238,39 +210,8 @@ class TodoPrinter {
       this.printer.println(`Total Items: ${items.length}`);
       this.printer.bold(false);
       this.printer.newLine();
-
-      // Timestamp
-      const now = new Date();
-      const roundedHour =
-        now.getMinutes() >= 30 ? now.getHours() + 1 : now.getHours();
-      const hour12 =
-        roundedHour === 0
-          ? 12
-          : roundedHour > 12
-          ? roundedHour - 12
-          : roundedHour;
-      const ampm = roundedHour >= 12 && roundedHour < 24 ? "p" : "a";
-
-      const timestamp = `${hour12}${ampm} ${now.toLocaleDateString("en-US", {
-        weekday: "short",
-      })} - ${now.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      })}`;
-      this.printer.println(timestamp);
-      this.printer.setTextNormal();
-      this.printer.alignLeft();
-
-      // Cut paper
-      this.printer.cut();
-
-      // Execute print job
-      await this.printer.execute();
-
-      console.log("✅ Shopping list printed successfully");
-    } catch (error) {
-      throw new Error(`Print error: ${error.message}`);
-    }
+    });
+    console.log("✅ Shopping list printed successfully");
   }
 
   // Simple word-wrap function
