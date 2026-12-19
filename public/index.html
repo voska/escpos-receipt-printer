@@ -52,7 +52,7 @@
 
         .cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
             gap: 20px;
             margin-bottom: 20px;
         }
@@ -129,6 +129,7 @@
 
         .item-row input {
             flex: 1;
+            min-width: 0;
         }
 
         .item-row input.quantity {
@@ -265,7 +266,7 @@
                         <label>Items <span class="required">*</span></label>
                         <div class="items-container" id="itemsContainer">
                             <div class="item-row">
-                                <input type="text" placeholder="Item name" class="item-name" required>
+                                <input type="text" placeholder="Item name" class="item-name">
                                 <input type="text" placeholder="Qty" class="quantity">
                                 <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
                             </div>
@@ -343,12 +344,15 @@
             }
         });
 
+        const itemsContainer = document.getElementById('itemsContainer');
+        const emptyRow = itemsContainer.firstElementChild.cloneNode(true);
+
         // Shopping list form submission
         document.getElementById('shoppingForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const title = document.getElementById('shoppingTitle').value || 'Shopping List';
-            const itemRows = document.querySelectorAll('.item-row');
+            const itemRows = itemsContainer.querySelectorAll('.item-row');
             const items = [];
             
             itemRows.forEach(row => {
@@ -386,14 +390,7 @@
                 if (response.ok) {
                     showMessage(`✅ Shopping list printed (${items.length} items)!`, 'success');
                     document.getElementById('shoppingForm').reset();
-                    // Reset to one item row
-                    document.getElementById('itemsContainer').innerHTML = `
-                        <div class="item-row">
-                            <input type="text" placeholder="Item name" class="item-name" required>
-                            <input type="text" placeholder="Qty" class="quantity">
-                            <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
-                        </div>
-                    `;
+                    itemsContainer.replaceChildren(emptyRow.cloneNode(true));
                 } else {
                     showMessage(`❌ Error: ${data.error}`, 'error');
                 }
@@ -404,21 +401,12 @@
 
         // Add item to shopping list
         function addItem() {
-            const container = document.getElementById('itemsContainer');
-            const newRow = document.createElement('div');
-            newRow.className = 'item-row';
-            newRow.innerHTML = `
-                <input type="text" placeholder="Item name" class="item-name">
-                <input type="text" placeholder="Qty" class="quantity">
-                <button type="button" class="btn-remove" onclick="removeItem(this)">×</button>
-            `;
-            container.appendChild(newRow);
+            itemsContainer.appendChild(emptyRow.cloneNode(true));
         }
 
         // Remove item from shopping list
         function removeItem(button) {
-            const container = document.getElementById('itemsContainer');
-            if (container.children.length > 1) {
+            if (itemsContainer.children.length > 1) {
                 button.parentElement.remove();
             } else {
                 showMessage('⚠️ Keep at least one item row', 'error');
