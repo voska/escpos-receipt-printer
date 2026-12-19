@@ -30,6 +30,10 @@ if (!useNetworkPrinter) {
 const NETWORK_IP = process.env.PRINTER_NETWORK_IP;
 const NETWORK_PORT = process.env.PRINTER_NETWORK_PORT || "9100";
 
+function itemName(item) {
+  return typeof item === "string" ? item : item?.name ?? item?.item;
+}
+
 class TodoPrinter {
   constructor() {
     this.printer = null;
@@ -216,16 +220,16 @@ class TodoPrinter {
       // Items section with checkboxes
       if (items && items.length > 0) {
         this.printer.setTextSize(1, 1);
-        items.forEach((item, index) => {
-          const itemText = typeof item === 'string' ? item : item.name || item.item || String(item);
-          const quantity = item.quantity ? ` (${item.quantity})` : '';
+        items.forEach((item) => {
+          const itemText = itemName(item).trim();
+          const quantity = String(item.quantity ?? "").trim();
           
           // Checkbox and item
           this.printer.bold(false);
           this.printer.print("[ ] ");
           
           // Wrap long item names
-          const wrappedItem = this.wrapText(`${itemText}${quantity}`, 28); // 32 chars minus "[ ] " prefix
+          const wrappedItem = this.wrapText(quantity ? `${itemText} (${quantity})` : itemText, 28);
           const lines = wrappedItem.split("\n");
           
           // First line
@@ -354,9 +358,9 @@ app.get("/health", (req, res) => {
 });
 
 // Print todo ticket endpoint
-app.post("/api/print-todo", async (req, res) => {
+app.post(["/print-todo", "/api/print-todo"], async function printTodo(req, res) {
   try {
-    const { title, assignee, description } = req.body;
+    const { title, assignee, description } = req.body ?? {};
 
     // Validate required fields
     if (!title || typeof title !== "string" || title.trim() === "") {
@@ -400,10 +404,10 @@ app.post("/api/print-todo", async (req, res) => {
 // Print shopping list endpoint
 app.post("/api/print-shopping-list", async (req, res) => {
   try {
-    const { title, items } = req.body;
+    const { title, items } = req.body ?? {};
 
     // Validate items field
-    if (!items || !Array.isArray(items)) {
+    if (!Array.isArray(items)) {
       return res.status(400).json({
         error: "Items is required and must be an array",
       });
@@ -415,6 +419,19 @@ app.post("/api/print-shopping-list", async (req, res) => {
       });
     }
 
+    if (title != null && typeof title !== "string") {
+      return res.status(400).json({ error: "List title must be a string" });
+    }
+    for (const item of items) {
+      const name = itemName(item);
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({ error: "Each item needs a name" });
+      }
+      if (item.quantity != null && !["string", "number"].includes(typeof item.quantity)) {
+        return res.status(400).json({ error: "Quantity must be a string or number" });
+      }
+    }
+
     if (!printerConnected) {
       return res.status(503).json({
         error: "Printer is not connected",
@@ -422,17 +439,15 @@ app.post("/api/print-shopping-list", async (req, res) => {
     }
 
     // Print the shopping list
-    await printer.printShoppingList(
-      title ? String(title).trim() : "Shopping List",
-      items
-    );
+    const listTitle = title?.trim() || "Shopping List";
+    await printer.printShoppingList(listTitle, items);
 
     res.json({
       success: true,
       message: "Shopping list printed successfully",
       list: {
-        title: title ? String(title).trim() : "Shopping List",
-        items: items,
+        title: listTitle,
+        items,
         itemCount: items.length,
         timestamp: new Date().toISOString(),
       },
@@ -480,6 +495,7 @@ app.get("/api", (req, res) => {
       "GET /api": "API documentation",
       "GET /health": "Health check",
       "GET /printer-status": "Printer connection status",
+      "POST /print-todo": "Alias for POST /api/print-todo",
       "POST /api/print-todo": "Print a todo ticket",
       "POST /api/print-shopping-list": "Print a shopping list",
     },

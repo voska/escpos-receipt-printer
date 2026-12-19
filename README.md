@@ -105,7 +105,7 @@ Web UI for printing tickets and shopping lists.
 
 ### POST /api/print-todo
 
-Print a TODO ticket.
+Print a TODO ticket. Existing clients can also use `POST /print-todo` with the same request and response.
 
 **Request Body:**
 
